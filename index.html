@@ -23,7 +23,6 @@ video{width:100%;max-height:75vh;background:#000}
 </head>
 <body>
 <h1>DotReel</h1>
-<p><a id="update" hidden target="_blank" style="color:#fff"></a></p>
 <section id="setup" hidden>
 <label for="addr">Paste or type the address from DotReel Server</label>
 <input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="http://192.168.1.20:8420/api/videos?key=1a2b3c4d">
@@ -42,19 +41,6 @@ video{width:100%;max-height:75vh;background:#000}
 <p id="msg" role="status"></p>
 <script>
 const $=id=>document.getElementById(id);
-const VERSION='dev'; // the release build writes the tag here
-async function checkUpdate(){
-  if(VERSION=='dev')return;
-  const num=v=>v.match(/\d+/g).map(Number);
-  try{
-    const r=await fetch('https://api.github.com/repos/Jimothytibbles/dotreel-client/releases/latest',{signal:AbortSignal.timeout(8000)});
-    const d=await r.json(),a=num(d.tag_name),b=num(VERSION),i=a.findIndex((n,i)=>n!=(b[i]||0));
-    const file=/Android/.test(navigator.userAgent)?'DotReel.apk':'DotReelPlayer.exe';
-    if(i<0||a[i]<(b[i]||0)||!d.assets.some(x=>x.name==file))return;
-    $('update').href=d.html_url;$('update').textContent='Update '+d.tag_name+' available: download';$('update').hidden=false;
-  }catch(e){} // offline: check again next launch
-}
-checkUpdate();
 let saved='',videos=[],server;
 try{saved=localStorage.getItem('dotreel')||''}catch(e){}
 function show(id){['setup','library','player'].forEach(s=>$(s).hidden=s!=id)}
