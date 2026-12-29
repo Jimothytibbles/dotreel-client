@@ -16,6 +16,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.9"
+      - run: sed -i "s/^const VERSION='dev'/const VERSION='$GITHUB_REF_NAME'/" index.html
+        shell: bash
       - run: |
           mkdir -p src/main/java src/main/assets
           cp MainActivity.java src/main/java/
@@ -33,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - run: sed -i "s/^const VERSION='dev'/const VERSION='$GITHUB_REF_NAME'/" index.html
+        shell: bash
       - run: pip install pywebview==5.4 pyinstaller==6.16.0
       - run: pyinstaller --onefile --windowed --name DotReelPlayer --add-data "index.html;." desktop.py
       - run: gh release upload $env:GITHUB_REF_NAME dist/DotReelPlayer.exe
