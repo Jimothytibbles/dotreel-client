@@ -23,11 +23,14 @@ jobs:
           cp MainActivity.java src/main/java/
           cp AndroidManifest.xml src/main/
           cp index.html src/main/assets/
-          gradle assembleDebug
-          cp build/outputs/apk/debug/*.apk DotReel.apk
+          echo "$KEYSTORE_B64" | base64 -d > release.p12
+          gradle assembleRelease
+          cp build/outputs/apk/release/*.apk DotReel.apk
           gh release upload "$GITHUB_REF_NAME" DotReel.apk
         env:
           GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
   exe:
     runs-on: windows-latest
     steps:
