@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DotReel</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:700 16px/1.5 Doto,ui-monospace,monospace;padding:16px}
+h1{font-size:3rem;font-weight:900;margin:0 0 12px}
+input,button{font:inherit;color:#fff;background:#000;border:1px solid #555;border-radius:8px;padding:12px}
+input{width:100%;margin-bottom:8px}
+button{cursor:pointer}
+button:hover,button:focus-visible{border-color:#fff}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:8px 0}
+#list button{text-align:left;min-height:80px;overflow-wrap:anywhere}
+small{display:block;color:#aaa}
+video{width:100%;max-height:75vh;background:#000}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>DotReel</h1>
+<section id="setup" hidden>
+<label for="addr">Paste or type the address from DotReel Server</label>
+<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="http://192.168.1.20:8420/api/videos?key=1a2b3c4d">
+<button id="connect">Connect</button>
+</section>
+<section id="library" hidden>
+<input id="find" type="search" placeholder="Search" aria-label="Search videos">
+<div id="list"></div>
+<button id="reload">Refresh</button> <button id="change">Change server</button>
+</section>
+<section id="player" hidden>
+<button id="back">Back</button>
+<h2 id="name"></h2>
+<video id="video" controls playsinline></video>
+</section>
+<p id="msg" role="status"></p>
+<script>
+const $=id=>document.getElementById(id);
+let saved='',videos=[],server;
+try{saved=localStorage.getItem('dotreel')||''}catch(e){}
+function show(id){['setup','library','player'].forEach(s=>$(s).hidden=s!=id)}
+function parse(text){
+  text=text.trim();
+  if(!/^https?:\/\//i.test(text))text='http://'+text;
+  const u=new URL(text);
+  return{origin:u.origin,key:u.searchParams.get('key')||''};
+}
+const link=path=>server.origin+path+'?key='+encodeURIComponent(server.key);
+async function load(text){
+  $('msg').textContent='Connecting…';
+  try{
+    server=parse(text);
+    const r=await fetch(link('/api/videos'),{signal:AbortSignal.timeout(8000)});
+    if(r.status==401)throw Error('Wrong key. Copy the address again.');
+    if(!r.ok)throw Error('Server error '+r.status);
+    videos=await r.json();
+    try{localStorage.setItem('dotreel',text)}catch(e){}
+    saved=text;$('msg').textContent='';show('library');draw();
+  }catch(e){
+    $('msg').textContent=e.message.startsWith('Wrong')||e.message.startsWith('Server')?e.message:'Can’t reach the server. Check that it is running and you are on the same Wi-Fi.';
+    $('addr').value=text;show('setup');
+  }
+}
+function draw(){
+  const q=$('find').value.toLowerCase();
+  $('list').textContent='';
+  videos.filter(v=>v.path.toLowerCase().includes(q)).forEach(v=>{
+    const b=document.createElement('button'),s=document.createElement('small');
+    b.textContent=v.name;s.textContent=(v.size/1e6).toFixed(0)+' MB';b.append(s);
+    b.onclick=()=>{location.hash='play';show('player');$('name').textContent=v.name;$('msg').textContent='';$('video').src=link(v.url);$('video').play().catch(()=>{})};
+    $('list').append(b);
+  });
+  if(!$('list').children.length)$('list').textContent='No videos found.';
+}
+addEventListener('hashchange',()=>{
+  if(location.hash=='#play')return;
+  $('video').pause();$('video').removeAttribute('src');$('video').load();
+  $('msg').textContent='';show('library');
+});
+$('video').onerror=()=>{if($('video').getAttribute('src'))$('msg').textContent='This video won’t play. MP4 (H.264 + AAC) works best.'};
+$('connect').onclick=()=>load($('addr').value);
+$('addr').onkeydown=e=>{if(e.key=='Enter')load($('addr').value)};
+$('find').oninput=draw;
+$('reload').onclick=()=>load(saved);
+$('change').onclick=()=>{$('addr').value=saved;show('setup')};
+$('back').onclick=()=>history.back();
+history.replaceState(null,'',location.pathname);
+saved?load(saved):show('setup');
+</script>
+</body>
+</html>
